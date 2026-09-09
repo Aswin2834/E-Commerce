@@ -1,0 +1,153 @@
+services:
+
+  eureka-server:
+    build:
+      context: ./eureka-server
+      dockerfile: Dockerfile
+    container_name: eureka-server
+    ports:
+      - "8761:8761"
+    networks:
+      - ecommerce-network
+    restart: on-failure
+
+  mysql-product:
+    image: mysql:8.4
+    container_name: mysql-product
+    environment:
+      MYSQL_ROOT_PASSWORD: 123456
+      MYSQL_DATABASE: ecommerce_product
+    ports:
+      - "3307:3306"
+    volumes:
+      - product-db-data:/var/lib/mysql
+    networks:
+      - ecommerce-network
+
+  mysql-inventory:
+    image: mysql:8.4
+    container_name: mysql-inventory
+    environment:
+      MYSQL_ROOT_PASSWORD: 123456
+      MYSQL_DATABASE: ecommerce_inventory
+    ports:
+      - "3308:3306"
+    volumes:
+      - inventory-db-data:/var/lib/mysql
+    networks:
+      - ecommerce-network
+
+  mysql-order:
+    image: mysql:8.4
+    container_name: mysql-order
+    environment:
+      MYSQL_ROOT_PASSWORD: 123456
+      MYSQL_DATABASE: ecommerce_order
+    ports:
+      - "3309:3306"
+    volumes:
+      - order-db-data:/var/lib/mysql
+    networks:
+      - ecommerce-network
+
+  mysql-payment:
+    image: mysql:8.4
+    container_name: mysql-payment
+    environment:
+      MYSQL_ROOT_PASSWORD: 123456
+      MYSQL_DATABASE: ecommerce_payment
+    ports:
+      - "3310:3306"
+    volumes:
+      - payment-db-data:/var/lib/mysql
+    networks:
+      - ecommerce-network
+
+  kafka-ecommerce:
+    image: apache/kafka:latest
+    container_name: kafka-ecommerce
+    ports:
+      - "9093:9092"
+    networks:
+      - ecommerce-network
+
+  kafka-ui-ecommerce:
+    image: provectuslabs/kafka-ui:latest
+    container_name: kafka-ui-ecommerce
+    ports:
+      - "8090:8080"
+    environment:
+      KAFKA_CLUSTERS_0_NAME: ecommerce
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka-ecommerce:9092
+    depends_on:
+      - kafka-ecommerce
+    networks:
+      - ecommerce-network
+
+  product-service:
+    build:
+      context: ./product-service
+      dockerfile: Dockerfile
+    container_name: product-service
+    ports:
+      - "8082:8082"
+    depends_on:
+      - eureka-server
+      - mysql-product
+    networks:
+      - ecommerce-network
+    restart: on-failure
+
+  inventory-service:
+    build:
+      context: ./inventory-service
+      dockerfile: Dockerfile
+    container_name: inventory-service
+    ports:
+      - "8084:8084"
+    depends_on:
+      - eureka-server
+      - mysql-inventory
+    networks:
+      - ecommerce-network
+    restart: on-failure
+
+  order-service:
+    build:
+      context: ./order-service
+      dockerfile: Dockerfile
+    container_name: order-service
+    ports:
+      - "8083:8083"
+    depends_on:
+      - eureka-server
+      - mysql-order
+      - kafka-ecommerce
+    networks:
+      - ecommerce-network
+    restart: on-failure
+
+  payment-service:
+    build:
+      context: ./payment-service
+      dockerfile: Dockerfile
+    container_name: payment-service
+    ports:
+      - "8086:8086"
+    depends_on:
+      - eureka-server
+      - mysql-payment
+      - kafka-ecommerce
+    networks:
+      - ecommerce-network
+    restart: on-failure
+
+volumes:
+  product-db-data:
+  inventory-db-data:
+  order-db-data:
+  payment-db-data:
+
+networks:
+  ecommerce-network:
+    driver: bridge
