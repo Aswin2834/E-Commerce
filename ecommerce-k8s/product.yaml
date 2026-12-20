@@ -13,6 +13,9 @@ spec:
       labels:
         app: product-service
     spec:
+      # Disable automatic Service Account token mounting
+      automountServiceAccountToken: false
+
       containers:
         - name: product-service
           image: e-commerce-product-service:latest
