@@ -1,0 +1,56 @@
+name: E-Commerce Microservices CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    name: Build and test ${{ matrix.service }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - service: auth-service
+            directory: Auth-service
+          - service: product-service
+            directory: Product-Service
+          - service: inventory-service
+            directory: Inventory-Service
+          - service: order-service
+            directory: Order-Service
+          - service: payment-service
+            directory: Payment-Service
+          - service: eureka-server
+            directory: eureka-server
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+          cache-dependency-path: |
+            ${{ matrix.directory }}/pom.xml
+
+      - name: Build and run tests
+        working-directory: ${{ matrix.directory }}
+        run: mvn -B -ntp clean verify
+
+      - name: Build Docker image
+        working-directory: ${{ matrix.directory }}
+        run: |
+          docker build \
+            --tag ecommerce/${{ matrix.service }}:${{ github.sha }} \
+            .
