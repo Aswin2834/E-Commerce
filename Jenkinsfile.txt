@@ -1,0 +1,43 @@
+pipeline {
+    agent any
+
+    tools {
+        jdk 'JDK21'
+        maven 'Maven3'
+    }
+
+    stages {
+
+        stage('Git Checkout') {
+            steps {
+                echo 'GitHub checkout successful'
+            }
+        }
+
+        stage('Build Auth Service') {
+            steps {
+                dir('Auth-service') {
+                    bat 'mvn clean package -DskipTests'
+                }
+            }
+        }
+
+        stage('Build Product Service') {
+            steps {
+                dir('Product-Service') {
+                    bat 'mvn clean package -DskipTests'
+                }
+            }
+        }
+    }
+
+    post {
+        success {
+            echo 'E-Commerce CI Pipeline Successful'
+        }
+
+        failure {
+            echo 'E-Commerce CI Pipeline Failed'
+        }
+    }
+}
